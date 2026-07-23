@@ -4,6 +4,14 @@ An end-to-end NLP product for exploring Amazon customer feedback. The project
 combines a fine-tuned DistilBERT sentiment classifier with product clustering,
 aggregated product statistics, and generated category summaries.
 
+## Live product
+
+- **Web app:** https://amazon-products-consumer-reviews-2.vercel.app
+- **Backend API:** https://amazon-products-consumer-reviews.onrender.com
+- **Interactive API docs:** https://amazon-products-consumer-reviews.onrender.com/docs
+- **Model service:** https://huggingface.co/spaces/shanhugface/amazon-review-sentiment-api
+- **Fine-tuned model:** https://huggingface.co/shanhugface/distilbert-amazon-sentiment
+
 ## Product features
 
 - Classify a new review as negative, neutral, or positive.
