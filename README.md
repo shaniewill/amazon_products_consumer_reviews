@@ -189,9 +189,10 @@ https://amazon-products-consumer-reviews.onrender.com
 ### Vercel frontend
 
 The production-ready frontend is located in `frontend/`. In Vercel, set the
-project Root Directory to `frontend`; the application already uses the public
-Render API as its data source. Secrets and model tokens must not be exposed in
-frontend environment variables.
+project Root Directory to `frontend`. The included `vercel.json` selects the
+standard Next.js production build, and the application already uses the public
+Render API as its data source. No frontend environment variables are required;
+secrets and model tokens must not be exposed to the browser.
 
 ## Model and data notes
 
