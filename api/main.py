@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from api.predictor import (
+    SentimentServiceError,
     get_categories,
     get_category_details,
     predict_sentiment
@@ -36,7 +37,13 @@ def home():
     response_model=SentimentOutput
 )
 def sentiment_endpoint(data: ReviewInput):
-    return predict_sentiment(data.review)
+    try:
+        return predict_sentiment(data.review)
+    except SentimentServiceError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc)
+        ) from exc
 
 
 @app.get("/categories")
