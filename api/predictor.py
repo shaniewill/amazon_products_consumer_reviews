@@ -15,15 +15,20 @@ PRODUCTS_PATH = BASE_DIR / "data" / "outputs" / "product_summary.csv"
 CLUSTERS_PATH = BASE_DIR / "data" / "outputs" / "clustering_results.csv"
 ARTICLES_PATH = BASE_DIR / "data" / "outputs" / "category_articles.json"
 
-HF_MODEL_ID = os.getenv("HF_MODEL_ID")
+HF_MODEL_ID = os.getenv("HF_MODEL_ID", "").strip()
 HF_TOKEN = os.getenv("HF_TOKEN")
 
+LOCAL_MODEL_DIR = BASE_DIR / "models" / "distilbert_sentiment"
+DEFAULT_MODEL_ID = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 
 if not HF_MODEL_ID:
-    raise ValueError("HF_MODEL_ID is missing from environment variables")
+    if LOCAL_MODEL_DIR.exists():
+        HF_MODEL_ID = str(LOCAL_MODEL_DIR)
+    else:
+        HF_MODEL_ID = DEFAULT_MODEL_ID
 
 
-# Load sentiment model from Hugging Face Hub
+# Load sentiment model from Hugging Face Hub or a local model directory
 sentiment_model = pipeline(
     task="text-classification",
     model=HF_MODEL_ID,
