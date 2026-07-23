@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 
 import pandas as pd
+import requests
 from dotenv import load_dotenv
-from transformers import pipeline
 
 
 load_dotenv()
@@ -15,26 +15,9 @@ PRODUCTS_PATH = BASE_DIR / "data" / "outputs" / "product_summary.csv"
 CLUSTERS_PATH = BASE_DIR / "data" / "outputs" / "clustering_results.csv"
 ARTICLES_PATH = BASE_DIR / "data" / "outputs" / "category_articles.json"
 
-HF_MODEL_ID = os.getenv("HF_MODEL_ID", "").strip()
+HF_INFERENCE_URL = os.getenv("HF_INFERENCE_URL", "").strip()
 HF_TOKEN = os.getenv("HF_TOKEN")
-
-LOCAL_MODEL_DIR = BASE_DIR / "models" / "distilbert_sentiment"
-DEFAULT_MODEL_ID = "cardiffnlp/twitter-roberta-base-sentiment-latest"
-
-if not HF_MODEL_ID:
-    if LOCAL_MODEL_DIR.exists():
-        HF_MODEL_ID = str(LOCAL_MODEL_DIR)
-    else:
-        HF_MODEL_ID = DEFAULT_MODEL_ID
-
-
-# Load sentiment model from Hugging Face Hub or a local model directory
-sentiment_model = pipeline(
-    task="text-classification",
-    model=HF_MODEL_ID,
-    tokenizer=HF_MODEL_ID,
-    token=HF_TOKEN
-)
+HF_INFERENCE_TIMEOUT = float(os.getenv("HF_INFERENCE_TIMEOUT", "90"))
 
 
 # Load processed data
@@ -45,17 +28,42 @@ with open(ARTICLES_PATH, "r", encoding="utf-8") as file:
     category_articles = json.load(file)
 
 
+class SentimentServiceError(RuntimeError):
+    """Raised when the remote sentiment service cannot return a prediction."""
+
+
 def predict_sentiment(review: str) -> dict:
-    result = sentiment_model(
-        review,
-        truncation=True,
-        max_length=256,
-        return_token_type_ids=False
-    )[0]
+    if not HF_INFERENCE_URL:
+        raise SentimentServiceError(
+            "HF_INFERENCE_URL is not configured"
+        )
+
+    headers = {}
+    if HF_TOKEN:
+        headers["Authorization"] = f"Bearer {HF_TOKEN}"
+
+    try:
+        response = requests.post(
+            HF_INFERENCE_URL,
+            json={"review": review},
+            headers=headers,
+            timeout=HF_INFERENCE_TIMEOUT
+        )
+        response.raise_for_status()
+        result = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise SentimentServiceError(
+            "Sentiment service is unavailable"
+        ) from exc
+
+    if "sentiment" not in result or "confidence" not in result:
+        raise SentimentServiceError(
+            "Sentiment service returned an invalid response"
+        )
 
     return {
-        "sentiment": result["label"].lower(),
-        "confidence": round(float(result["score"]), 4)
+        "sentiment": str(result["sentiment"]).lower(),
+        "confidence": round(float(result["confidence"]), 4)
     }
 
 
