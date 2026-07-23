@@ -1,31 +1,59 @@
-from fastapi import FastAPI
-
-from api.predictor import predict_survival
-from api.schemas import PassengerFeatures, PredictionResponse
-
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.predictor import (
+    get_categories,
+    get_category_details,
+    predict_sentiment
+)
+from api.schemas import ReviewInput, SentimentOutput
 
-app = FastAPI(title="Titanic Survival Prediction API")
 
-
-# CORS config (we'll allow requests from any origin)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=False,  # must be False if allow_origins=["*"]
-    allow_methods=["*"],
-    allow_headers=["*"],
+app = FastAPI(
+    title="Amazon Product Review API",
+    version="1.0.0"
 )
 
 
-@app.get("/health")
-def health() -> dict:
-    """Endpoint to check if the API is available/running"""
-    return {"status": "ok"}
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
 
 
-@app.post("/predict", response_model=PredictionResponse)
-def predict(features: PassengerFeatures) -> PredictionResponse:
-    """Predicts survival for a single passenger."""
-    return predict_survival(features)
+@app.get("/")
+def home():
+    return {
+        "message": "Amazon Product Review API is running"
+    }
+
+
+@app.post(
+    "/predict-sentiment",
+    response_model=SentimentOutput
+)
+def sentiment_endpoint(data: ReviewInput):
+    return predict_sentiment(data.review)
+
+
+@app.get("/categories")
+def categories_endpoint():
+    return {
+        "categories": get_categories()
+    }
+
+
+@app.get("/category/{category_name}")
+def category_endpoint(category_name: str):
+    result = get_category_details(category_name)
+
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Category not found"
+        )
+
+    return result
