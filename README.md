@@ -50,6 +50,10 @@ hf_space/
   app.py                          Sentiment inference API
   Dockerfile                     CPU Docker image for Hugging Face Spaces
   requirements.txt               Model-service dependencies
+frontend/
+  app/page.tsx                    Review Intelligence dashboard
+  app/globals.css                 Responsive visual system
+  public/og.png                   Social sharing preview
 notebooks/
   01_EDA.ipynb                    Exploratory data analysis
   21-23_*                         Sentiment classification experiments
@@ -184,9 +188,10 @@ https://amazon-products-consumer-reviews.onrender.com
 
 ### Vercel frontend
 
-Configure the frontend to use the Render backend URL as its API base URL.
-Secrets and model tokens must not be exposed in frontend environment
-variables.
+The production-ready frontend is located in `frontend/`. In Vercel, set the
+project Root Directory to `frontend`; the application already uses the public
+Render API as its data source. Secrets and model tokens must not be exposed in
+frontend environment variables.
 
 ## Model and data notes
 
