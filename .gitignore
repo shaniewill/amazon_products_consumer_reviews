@@ -33,3 +33,6 @@ data/processed/categories_clustering.csv
 # Keep empty folders if needed
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# Files
+README.full.md

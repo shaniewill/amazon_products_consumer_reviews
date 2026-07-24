@@ -23,184 +23,56 @@ aggregated product statistics, and generated category summaries.
 ## Architecture
 
 ```text
-Vercel frontend
-      |
-      v
-Render FastAPI backend
-      |-- reads product summaries, clustering results, and category articles
-      |
-      +-- calls Hugging Face Space for live DistilBERT inference
+Vercel frontend → Render FastAPI → Hugging Face Space (sentiment)
+                              └─ precomputed insights (clustering/summaries)
 ```
 
-The clustering, aggregation, and summarization workflows run offline in the
-project notebooks. Their generated CSV and JSON artifacts are served by the
-FastAPI application. Only sentiment classification requires live model
-inference.
-
-This separation keeps the Render backend within its memory limit: PyTorch and
-Transformers run in the Hugging Face Space rather than inside Render.
+Clustering and summaries are generated offline. Live DistilBERT inference runs
+in Hugging Face Space, keeping the Render backend lightweight.
 
 ## Repository structure
 
 ```text
-api/
-  main.py                         FastAPI routes and error handling
-  predictor.py                    Data queries and remote sentiment client
-  schemas.py                      Request and response models
-data/
-  raw/                            Original review exports (not deployed)
-  processed/                      Intermediate NLP outputs (not deployed)
-  outputs/
-    product_summary.csv           Aggregated product statistics
-    clustering_results.csv        Product clustering results
-    category_articles.json        Generated category summaries
-hf_space/
-  app.py                          Sentiment inference API
-  Dockerfile                     CPU Docker image for Hugging Face Spaces
-  requirements.txt               Model-service dependencies
-frontend/
-  app/page.tsx                    Review Intelligence dashboard
-  app/globals.css                 Responsive visual system
-  public/og.png                   Social sharing preview
-notebooks/
-  01_EDA.ipynb                    Exploratory data analysis
-  21-23_*                         Sentiment classification experiments
-  31_category_clustering.ipynb    Product clustering
-  41-42_*                         Summary preparation and generation
-models/                           Local model artifacts (not deployed)
-requirements.txt                 Render backend dependencies
+api/          FastAPI backend
+frontend/     Next.js web app
+hf_space/     DistilBERT inference service
+data/outputs/ Precomputed product and category insights
+notebooks/    EDA, training, clustering, and summarization
+models/       Local model artifacts (not deployed)
 ```
 
 ## API
 
-### Health check
+- `GET /` — health check
+- `POST /predict-sentiment` — classify a review
+- `GET /categories` — list categories
+- `GET /category/{category_name}` — product statistics and category summary
 
-```http
-GET /
-```
-
-### Predict review sentiment
-
-```http
-POST /predict-sentiment
-Content-Type: application/json
-```
-
-```json
-{
-  "review": "This tablet is fast and easy to use."
-}
-```
-
-Example response:
-
-```json
-{
-  "sentiment": "positive",
-  "confidence": 0.9972
-}
-```
-
-### List categories
-
-```http
-GET /categories
-```
-
-### Get category insights
-
-```http
-GET /category/{category_name}
-```
-
-The category response includes product and review counts, the three
-best-performing products, the worst-performing product, and a generated
-category article.
-
-Interactive OpenAPI documentation is available at `/docs`.
+Request example: `{"review": "This tablet is fast and easy to use."}`. See the
+[interactive API documentation](https://amazon-products-consumer-reviews.onrender.com/docs)
+for schemas and responses.
 
 ## Local development
-
-Create and activate a virtual environment, then install the backend
-dependencies:
 
 ```bash
 python -m venv .venv
 pip install -r requirements.txt
-```
-
-Copy `.env.example` to `.env` and configure:
-
-```env
-HF_INFERENCE_URL=https://shanhugface-amazon-review-sentiment-api.hf.space/predict
-HF_INFERENCE_TIMEOUT=90
-```
-
-Start the API:
-
-```bash
+copy .env.example .env
 uvicorn api.main:app --reload
 ```
 
-Open:
-
-```text
-http://localhost:8000/docs
-```
+API docs: `http://localhost:8000/docs`. Frontend instructions are in
+[`frontend/README.md`](frontend/README.md).
 
 ## Deployment
 
-### Hugging Face Space
+| Service | Source/configuration |
+|---|---|
+| Hugging Face Space | Deploy `hf_space/`; set `HF_MODEL_ID` |
+| Render | Install root `requirements.txt`; run `uvicorn api.main:app --host 0.0.0.0 --port $PORT`; set `HF_INFERENCE_URL` |
+| Vercel | Set Root Directory to `frontend`; no environment variables required |
 
-The `hf_space/` directory contains the Docker application used to serve the
-fine-tuned model.
-
-Space variable:
-
-```env
-HF_MODEL_ID=shanhugface/distilbert-amazon-sentiment
-```
-
-The public model endpoint is:
-
-```text
-https://shanhugface-amazon-review-sentiment-api.hf.space/predict
-```
-
-### Render backend
-
-Build command:
-
-```bash
-pip install -r requirements.txt
-```
-
-Start command:
-
-```bash
-uvicorn api.main:app --host 0.0.0.0 --port $PORT
-```
-
-Required environment variables:
-
-```env
-HF_INFERENCE_URL=https://shanhugface-amazon-review-sentiment-api.hf.space/predict
-HF_INFERENCE_TIMEOUT=90
-```
-
-Backend URL:
-
-```text
-https://amazon-products-consumer-reviews.onrender.com
-```
-
-### Vercel frontend
-
-The production-ready frontend is located in `frontend/`. In Vercel, set the
-project Root Directory to `frontend`. The included `vercel.json` selects the
-standard Next.js production build, and the application already uses the public
-Render API as its data source. No frontend environment variables are required;
-secrets and model tokens must not be exposed to the browser.
+Public deployment links are listed under **Live product** above.
 
 ## Model and data notes
 
